@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TRAW\PowermailSalesforce\Finisher;
 
+use GuzzleHttp\Exception\ClientException;
 use In2code\Powermail\Domain\Model\Mail;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -102,11 +103,16 @@ class SalesforceFinisher extends \In2code\Powermail\Finisher\AbstractFinisher im
         $apiVersion = $web2caseConfig['apiVersion'] ?? 'v64.0';
 
         // Obtain OAuth2 access token
-        $accessToken = $this->oAuthService->getAccessToken(
-            $instanceUrl,
-            $web2caseConfig['clientId'],
-            $web2caseConfig['clientSecret'],
-        );
+        try {
+            $accessToken = $this->oAuthService->getAccessToken(
+                $instanceUrl,
+                $web2caseConfig['clientId'],
+                $web2caseConfig['clientSecret'],
+            );
+        } catch (ClientException $ce) {
+            $this->logger?->error('Couldn\'t obtain access token', ['exception' => $ce->getMessage()]);
+            return;
+        }
 
         // Build Case data
         $defaults = [
